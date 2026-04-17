@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Planner — Organisez votre semaine</title>
+  <meta name="description" content="Application de planification hebdomadaire et mensuelle avec gestion de tâches, bloc d'idées et mode focus Pomodoro." />
+  <meta name="theme-color" content="#8a65ff" />
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════
+     SIDEBAR
+═══════════════════════════════════════════════════ -->
+<div id="sidebar-overlay"></div>
+
+<div id="app">
+  <aside id="sidebar">
+    <!-- Logo -->
+    <div class="sidebar-logo">
+      <div class="logo-icon">🗓️</div>
+      <span>Planner</span>
+    </div>
+
+    <!-- Navigation -->
+    <div class="nav-label">Navigation</div>
+
+    <button class="nav-item" id="nav-calendar">
+      <span class="nav-icon">📅</span>
+      <span>Calendrier</span>
+    </button>
+    <button class="nav-item" id="nav-tasks">
+      <span class="nav-icon">✅</span>
+      <span>Mes Tâches</span>
+    </button>
+    <button class="nav-item" id="nav-ideas">
+      <span class="nav-icon">🧠</span>
+      <span>Bloc d'Idées</span>
+    </button>
+    <button class="nav-item" id="nav-focus">
+      <span class="nav-icon">🎯</span>
+      <span>Mode Focus</span>
+    </button>
+
+    <div class="sidebar-spacer"></div>
+
+    <!-- Today's date widget -->
+    <div class="sidebar-date">
+      <div class="sd-day" id="sd-day"></div>
+      <div class="sd-month" id="sd-month"></div>
+    </div>
+  </aside>
+
+  <!-- ═══════════════════════════════════════════════════
+       MAIN CONTENT AREA
+  ═══════════════════════════════════════════════════ -->
+  <main id="main">
+
+    <!-- Top bar -->
+    <header id="topbar">
+      <div style="display:flex;align-items:center;gap:0.75rem">
+        <button id="burger" aria-label="Menu">☰</button>
+        <h1 class="topbar-title" id="topbar-title">📅 Calendrier</h1>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-primary" id="btn-add-task">＋ Nouvelle tâche</button>
+      </div>
+    </header>
+
+    <!-- Views -->
+    <div id="content">
+
+      <!-- ─── VIEW: CALENDAR ─────────────────────────────── -->
+      <section class="view active" id="view-calendar">
+        <!-- Calendar header -->
+        <div class="cal-header">
+          <div style="display:flex;align-items:center;gap:0.5rem">
+            <button class="btn btn-ghost btn-sm" id="cal-prev">‹</button>
+            <span id="cal-period" style="font-size:1.1rem;font-weight:600;min-width:240px;text-align:center"></span>
+            <button class="btn btn-ghost btn-sm" id="cal-next">›</button>
+            <button class="btn btn-ghost btn-sm" id="cal-today">Aujourd'hui</button>
+          </div>
+          <div class="cal-view-toggle">
+            <button data-mode="month" class="active">Mois</button>
+            <button data-mode="week">Semaine</button>
+          </div>
+        </div>
+
+        <!-- Calendar grid (populated by JS) -->
+        <div id="cal-grid" class="cal-grid"></div>
+
+        <!-- Selected day panel -->
+        <div class="day-tasks-panel" id="day-tasks-panel"></div>
+      </section>
+
+      <!-- ─── VIEW: TASKS ────────────────────────────────── -->
+      <section class="view" id="view-tasks">
+        <!-- Stats bar -->
+        <div class="stats-bar">
+          <div class="stat-card">
+            <div class="stat-num" id="stat-total">0</div>
+            <div class="stat-label">Total</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" id="stat-pending">0</div>
+            <div class="stat-label">En cours</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" id="stat-done">0</div>
+            <div class="stat-label">Terminées</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" id="stat-today">0</div>
+            <div class="stat-label">Aujourd'hui</div>
+          </div>
+        </div>
+
+        <!-- Toolbar -->
+        <div class="tasks-toolbar">
+          <!-- Period filters -->
+          <div class="filter-group">
+            <button class="filter-btn active" data-filter-period="all">Toutes</button>
+            <button class="filter-btn" data-filter-period="today">Aujourd'hui</button>
+            <button class="filter-btn" data-filter-period="week">Cette semaine</button>
+          </div>
+          <!-- Status filters -->
+          <div class="filter-group">
+            <button class="filter-btn active" data-filter-status="all">Tout</button>
+            <button class="filter-btn" data-filter-status="pending">En cours</button>
+            <button class="filter-btn" data-filter-status="done">Terminé</button>
+          </div>
+          <!-- Category filters -->
+          <div class="filter-group">
+            <button class="filter-btn active" data-filter-category="all">Toutes</button>
+            <button class="filter-btn" data-filter-category="work">💼 Travail</button>
+            <button class="filter-btn" data-filter-category="personal">👤 Personnel</button>
+            <button class="filter-btn" data-filter-category="study">📚 Études</button>
+          </div>
+          <!-- Search -->
+          <input type="search" id="task-search" placeholder="🔍 Rechercher une tâche…" style="max-width:220px" />
+        </div>
+
+        <!-- Task list (drag & droppable) -->
+        <div id="task-list"></div>
+      </section>
+
+      <!-- ─── VIEW: IDEAS ────────────────────────────────── -->
+      <section class="view" id="view-ideas">
+        <div class="ideas-layout">
+          <!-- Composer -->
+          <div class="idea-composer">
+            <h3>💡 Nouvelle idée</h3>
+            <textarea
+              id="idea-input"
+              placeholder="Notez votre idée ici… Elle sera sauvegardée automatiquement."
+            ></textarea>
+            <div class="idea-composer-footer">
+              <span class="auto-save-indicator" id="auto-save-status">✏️ Brouillon</span>
+              <button class="btn btn-primary btn-sm" id="btn-save-idea">💾 Sauvegarder</button>
+            </div>
+          </div>
+
+          <!-- History -->
+          <div class="ideas-history">
+            <h3>📚 Historique des idées</h3>
+            <div id="ideas-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─── VIEW: FOCUS ────────────────────────────────── -->
+      <section class="view" id="view-focus">
+
+        <!-- Task selector -->
+        <div class="focus-task-selector">
+          <label for="focus-task-select">Tâche à réaliser</label>
+          <select id="focus-task-select">
+            <option value="">— Choisir une tâche —</option>
+          </select>
+        </div>
+
+        <!-- Active task display -->
+        <div class="focus-active-task" id="focus-active-task"></div>
+
+        <!-- Pomodoro ring -->
+        <div class="pomodoro-ring-wrap">
+          <svg viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="pomGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%"   stop-color="#8a65ff"/>
+                <stop offset="100%" stop-color="#c57aff"/>
+              </linearGradient>
+            </defs>
+            <circle class="pom-bg"  cx="120" cy="120" r="110"/>
+            <circle class="pom-arc" cx="120" cy="120" r="110" id="pom-arc"/>
+          </svg>
+          <div class="pom-center">
+            <div class="pom-time" id="pom-time">25:00</div>
+            <div class="pom-mode" id="pom-mode">Travail</div>
+          </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="pom-controls">
+          <button class="btn btn-primary" id="pom-start">▶ Démarrer</button>
+          <button class="btn btn-ghost" id="pom-pause" disabled>⏸ Pause</button>
+          <button class="btn btn-ghost" id="pom-reset">↺ Reset</button>
+        </div>
+
+        <!-- Session counter -->
+        <div class="pom-session-info" id="pom-sessions">Sessions complétées : 0</div>
+
+        <!-- Settings -->
+        <div class="pom-settings">
+          <div class="pom-setting">
+            <label for="pom-work">Travail (min)</label>
+            <input type="number" id="pom-work" value="25" min="1" max="120" />
+          </div>
+          <div class="pom-setting">
+            <label for="pom-break">Pause (min)</label>
+            <input type="number" id="pom-break" value="5" min="1" max="60" />
+          </div>
+        </div>
+
+      </section>
+
+    </div><!-- /#content -->
+  </main>
+</div><!-- /#app -->
+
+<!-- ═══════════════════════════════════════════════════
+     TASK MODAL
+═══════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="task-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="task-modal-title">
+    <div class="modal-header">
+      <h3 id="task-modal-title">➕ Nouvelle tâche</h3>
+      <button class="modal-close" id="task-modal-close" aria-label="Fermer">✕</button>
+    </div>
+    <form id="task-form" onsubmit="return false">
+      <div class="form-group">
+        <label for="tf-title">Titre *</label>
+        <input type="text" id="tf-title" placeholder="Nom de la tâche…" autocomplete="off" />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="tf-date">Date *</label>
+          <input type="date" id="tf-date" />
+        </div>
+        <div class="form-group">
+          <label for="tf-priority">Priorité</label>
+          <select id="tf-priority">
+            <option value="high">🔴 Haute</option>
+            <option value="medium" selected>🟡 Moyenne</option>
+            <option value="low">🟢 Basse</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="tf-category">Catégorie</label>
+        <select id="tf-category">
+          <option value="work">💼 Travail</option>
+          <option value="personal" selected>👤 Personnel</option>
+          <option value="study">📚 Études</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="tf-notes">Notes</label>
+        <textarea id="tf-notes" rows="3" placeholder="Détails, liens, remarques…"></textarea>
+      </div>
+    </form>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" id="task-modal-cancel">Annuler</button>
+      <button class="btn btn-primary" id="task-modal-save">💾 Sauvegarder</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     TOAST CONTAINER
+═══════════════════════════════════════════════════ -->
+<div id="toast-container" aria-live="polite"></div>
+
+<!-- Scripts (storage first, then app) -->
+<script src="storage.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
